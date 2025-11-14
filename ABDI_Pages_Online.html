@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="sq">
+<head>
+<meta charset="UTF-8" />
+<title>ABDI Pages Online</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-app.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-database.js"></script>
+
+<style>
+body { font-family: Arial; background:#f4f4f4; padding:15px; }
+h2 { color:#b30000; }
+table { width:100%; border-collapse:collapse; margin-top:20px; background:white; }
+td,th { border:1px solid #ccc; padding:10px; }
+.jo { background:#ffb0b0; }
+.paguar { background:#ffe79c; }
+.dorezuar { background:#9ff7a5; }
+input,select { padding:8px; margin:5px 0; width:100%; max-width:250px; }
+button { padding:10px 15px; margin:5px 0; cursor:pointer; }
+#wrapper { display:none; }
+</style>
+</head>
+<body>
+
+<div id="loginBox">
+  <h2>ABDI Pages</h2>
+  <input id="user" placeholder="Përdoruesi">
+  <input id="pass" type="password" placeholder="Fjalëkalimi">
+  <button onclick="login()">Hyr</button>
+  <p id="err" style="color:red"></p>
+</div>
+
+<div id="wrapper">
+  <h2>Menaxhimi i Pagesave</h2>
+  <p id="welcome"></p>
+
+  <h4>Shto klient</h4>
+  <input id="newName" placeholder="Emri">
+  <input id="newAmount" type="number" placeholder="Shuma (€)" value="50">
+  <button onclick="addClient()">Shto</button>
+
+  <table>
+    <thead>
+      <tr>
+        <th>Klienti</th>
+        <th>Shuma</th>
+        <th>Statusi</th>
+        <th>Veprim</th>
+      </tr>
+    </thead>
+    <tbody id="tbody"></tbody>
+  </table>
+
+  <button onclick="logout()">Dil</button>
+</div>
+
+<script>
+const firebaseConfig = {
+    apiKey: "ATzaSyAfICzOBSTURI5foZZDkgeH9u4dPd-o04",
+    authDomain: "abdi-pages.firebaseapp.com",
+    databaseURL: "https://abdi-pages-default-rtdb.europe-west1.firebasedatabase.app",
+    projectId: "abdi-pages",
+    storageBucket: "abdi-pages.firebasestorage.app",
+    messagingSenderId: "353967521658",
+    appId: "1:353967521658:web:5a26478e89e6cac4512ce3"
+};
+
+const app = firebase.initializeApp(firebaseConfig);
+const db  = firebase.database();
+
+const users = {
+  admin: "123456",
+  alban: "123456",
+  driton: "123456",
+  fehim: "123456"
+};
+
+let currentUser = "";
+
+function login(){
+  let u = user.value.trim().toLowerCase();
+  let p = pass.value.trim();
+
+  if(users[u] && users[u] === p){
+    currentUser = u;
+    loginBox.style.display = "none";
+    wrapper.style.display = "block";
+    welcome.innerHTML = "Mirë se erdhe: <b>" + u.toUpperCase() + "</b>";
+    loadClients();
+  } else {
+    err.innerText = "Gabim në login!";
+  }
+}
+
+function logout(){
+  location.reload();
+}
+
+function addClient(){
+  let name = newName.value.trim();
+  let shuma = parseFloat(newAmount.value);
+
+  if(name === "" || !shuma){
+    alert("Ploteso!");
+    return;
+  }
+
+  let id = Date.now();
+
+  db.ref("klientet/" + id).set({
+    emri: name,
+    shuma: shuma,
+    status: "jo",
+    nga: currentUser
+  });
+
+  newName.value = "";
+}
+
+function loadClients(){
+  db.ref("klientet").on("value", snap=>{
+    let data = snap.val() || {};
+    tbody.innerHTML = "";
+
+    Object.keys(data).forEach(id=>{
+      let c = data[id];
+      let tr = document.createElement("tr");
+      tr.className = c.status;
+
+      tr.innerHTML = `
+        <td>${c.emri}</td>
+        <td>${c.shuma}</td>
+        <td>${c.status}</td>
+        <td>
+          ${c.status === "jo" ? `<button onclick="paguar('${id}')">Paguar</button>` : ""}
+          ${c.status === "paguar" && currentUser === "admin" ? `<button onclick="dorezuar('${id}')">Dorëzuar</button>` : ""}
+        </td>
+      `;
+
+      tbody.appendChild(tr);
+    });
+  });
+}
+
+function paguar(id){
+  db.ref("klientet/" + id).update({
+    status: "paguar",
+    pagoi: currentUser
+  });
+}
+
+function dorezuar(id){
+  db.ref("klientet/" + id).update({
+    status: "dorezuar"
+  });
+}
+</script>
+</body>
+</html>
